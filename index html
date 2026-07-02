@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Global Video Downloader Tool</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #0f0f0f; color: #fff; max-width: 500px; margin: 20px auto; padding: 15px; }
+        .container { background: #1a1a1a; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
+        input, button { width: 100%; padding: 14px; margin: 8px 0; border-radius: 8px; border: none; font-size: 16px; box-sizing: border-box; }
+        input { background: #2a2a2a; color: white; border: 1px solid #3a3a3a; }
+        input:focus { outline: 1px solid #ff0000; }
+        button { background: #ff0000; color: white; font-weight: bold; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: #cc0000; }
+        .loading { display: none; text-align: center; color: #aaa; margin: 15px 0; font-size: 14px; }
+        .video-card { background: #252525; padding: 15px; margin-top: 20px; border-radius: 8px; display: none; text-align: center; }
+        .video-card img { width: 100%; border-radius: 6px; margin-bottom: 12px; }
+        .dl-btn { display: block; background: #00b0ff; color: white; text-decoration: none; padding: 12px; margin: 8px 0; border-radius: 6px; font-weight: bold; text-align: center; transition: background 0.2s; }
+        .dl-btn:hover { background: #0091ea; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>24/7 Media Downloader</h2>
+        <p style="color: #aaa; font-size: 14px;">Paste a YouTube link below to pull instant download streams across our cloud cluster.</p>
+        
+        <input type="text" id="videoUrl" placeholder="Paste YouTube link here (https://...)">
+        <button onclick="fetchVideo()">Extract Media Streams</button>
+
+        <div class="loading" id="loader">Fetching video paths from the cloud platform... Please wait...</div>
+
+        <div class="video-card" id="resultCard">
+            <img id="thumb" src="" alt="Thumbnail Preview">
+            <h3 id="title" style="font-size: 18px; margin: 5px 0;">Video Title</h3>
+            <p id="meta" style="color: #aaa; font-size: 14px;">Duration: 00:00</p>
+            <div id="linksContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchVideo() {
+            const url = document.getElementById('videoUrl').value;
+            const card = document.getElementById('resultCard');
+            const container = document.getElementById('linksContainer');
+            const loader = document.getElementById('loader');
+            
+            if(!url) return alert('Please input a valid URL path first!');
+            
+            // Hide previous cards and reveal active fetch loader
+            card.style.display = 'none';
+            loader.style.display = 'block';
+            
+            // IMPORTANT: Replace this placeholder link with your real live Render backend web address once deployed!
+            const API_BASE = 'https://YOUR-RENDER-APP-NAME.onrender.com/api/download'; 
+            
+            try {
+                const res = await fetch(`${API_BASE}?url=${encodeURIComponent(url)}`);
+                const data = await res.json();
+                
+                if(data.error) throw new Error(data.error);
+
+                // Inject extracted cloud data into display fields
+                document.getElementById('thumb').src = data.thumbnail;
+                document.getElementById('title').innerText = data.title;
+                document.getElementById('meta').innerText = `Duration: ${data.duration}`;
+                
+                container.innerHTML = '';
+                
+                // Map out individual active buttons
+                data.formats.forEach(f => {
+                    const a = document.createElement('a');
+                    a.href = f.downloadUrl;
+                    a.target = '_blank';
+                    a.className = 'dl-btn';
+                    a.innerText = `Download ${f.quality} (.${f.extension})`;
+                    container.appendChild(a);
+                });
+
+                // Display finished interactive element layout
+                card.style.display = 'block';
+            } catch (err) {
+                alert(err.message || 'Something went wrong routing requests.');
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
